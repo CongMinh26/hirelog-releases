@@ -1,0 +1,30 @@
+name: Publish
+
+# Lives on the main branch of the public repository, and is copied into every tag pushed there by
+# .github/workflows/release.yml of the source repository. Can also be started by hand for a tag that has no release.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to publish, such as v1.0.2
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" HireLog.exe --title "$TAG" --notes-file notes.md --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
